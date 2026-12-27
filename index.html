@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QPlay.js — Reproductor multimedia universal</title>
+<meta name="description" content="QPlay.js es un reproductor multimedia universal en un solo archivo. Detección dinámica, voz «Remanso», insignia estacional, cola editable, EQ, subtítulos, Bluetooth, P2P y más.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0908'/%3E%3Cpath d='M8 20c0-5 4-7 9-6 5 1 8 4 8 7 0 4-4 6-9 6s-8-2-8-7z' fill='%23c69a63'/%3E%3Ccircle cx='10' cy='13' r='5' fill='%238a6a45'/%3E%3Cpath d='M5 14l4-1v3z' fill='%23ffb020'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a;
+    --bg-card: #141414;
+    --bg-hover: #1a1a1a;
+    --fg: #fbfbfe;
+    --muted: #b1b1b9;
+    --accent: #00f2fe;
+    --accent-dark: #00d4de;
+    --border: #2a2a2a;
+    --success: #2ee6a8;
+    --warning: #ffb020;
+    --error: #ff4d5e;
+    --pink: #ff2d95;
+    --purple: #7a5cff;
+  }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; transition: color .2s; }
+  a:hover { color: var(--accent-dark); text-decoration: underline; }
+  
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,10,.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--fg);
+  }
+  .logo svg { width: 28px; height: 28px; }
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .nav-links a:hover { color: var(--fg); text-decoration: none; }
+  .nav-cta {
+    background: var(--accent);
+    color: #000 !important;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .nav-cta:hover { background: var(--accent-dark); }
+  
+  /* Hero */
+  .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 24px 60px;
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 700px;
+    margin: 0 auto 32px;
+  }
+  .hero-badges {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+  .badge {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-2px); }
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--fg);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--bg-hover); border-color: var(--accent); }
+  
+  /* Demo */
+  .demo-section {
+    max-width: 900px;
+    margin: 0 auto 80px;
+    padding: 0 24px;
+  }
+  .demo-player {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    border: 1px solid var(--border);
+  }
+  
+  /* Features */
+  .features {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+  .section-title {
+    text-align: center;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .section-subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-bottom: 48px;
+    font-size: 16px;
+  }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: all .2s;
+  }
+  .feature-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+  }
+  .feature-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+  .feature-card h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .feature-card p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  
+  /* Two worlds */
+  .worlds {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+  }
+  .world-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+  }
+  .world-card h3 {
+    font-size: 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .world-card ul {
+    list-style: none;
+    margin-top: 16px;
+  }
+  .world-card li {
+    padding: 8px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .world-card li::before {
+    content: '✓ ';
+    color: var(--success);
+    font-weight: 700;
+  }
+  
+  /* Code */
+  .code-section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+  .code-block {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .code-block code {
+    color: var(--fg);
+  }
+  .code-comment { color: var(--muted); }
+  .code-keyword { color: var(--purple); }
+  .code-string { color: var(--success); }
+  .code-function { color: var(--accent); }
+  
+  /* Stats */
+  .stats {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+    text-align: center;
+  }
+  .stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 24px;
+  }
+  .stat-number {
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .stat-label {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  footer a { margin: 0 12px; }
+  
+  /* Responsive */
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .hero { padding: 40px 24px; }
+    .hero h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="nav">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="7" fill="#0c0908"/>
+        <path d="M8 20c0-5 4-7 9-6 5 1 8 4 8 7 0 4-4 6-9 6s-8-2-8-7z" fill="#c69a63"/>
+        <circle cx="10" cy="13" r="5" fill="#8a6a45"/>
+        <path d="M5 14l4-1v3z" fill="#ffb020"/>
+      </svg>
+      QPlay.js
+    </div>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#demo">Demo</a></li>
+      <li><a href="#docs">Docs</a></li>
+      <li><a href="https://github.com/quailsoftware/qplayjs" target="_blank">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/qplayjs" target="_blank">npm</a></li>
+      <li><a href="#get-started" class="nav-cta">Empezar</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Reproductor multimedia universal</h1>
+  <p>Un solo archivo. Cero dependencias. Detección dinámica, voz «Remanso», insignia estacional, cola editable, EQ, subtítulos, Bluetooth, P2P y más.</p>
+  <div class="hero-badges">
+    <span class="badge">📦 ~180 KB</span>
+    <span class="badge">🎯 0 dependencias</span>
+    <span class="badge">🇵🇾 Calidad paraguaya</span>
+    <span class="badge">📄 MIT License</span>
+  </div>
+  <div class="hero-actions">
+    <button class="btn btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Ver demo en vivo</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('get-started').scrollIntoView({behavior:'smooth'})">Instalar ahora</button>
+  </div>
+</section>
+
+<section class="demo-section" id="demo">
+  <div class="demo-player" id="player"></div>
+</section>
+
+<section class="features" id="features">
+  <h2 class="section-title">Todo integrado, nada de plugins</h2>
+  <p class="section-subtitle">QPlay incluye todo lo que necesitás en un solo archivo</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Detección dinámica</h3>
+      <p>Sin listas fijas de extensiones. Si sale un formato nuevo y el navegador lo soporta, QPlay lo reproduce.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎤</div>
+      <h3>Voz «Remanso»</h3>
+      <p>Control por voz con 30+ comandos en español e inglés. Matching difuso, 3 niveles de claridad, 6 idiomas.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🐦</div>
+      <h3>Insignia estacional</h3>
+      <p>Codorniz SVG que cambia sola: bandera en mayo, araña en Halloween, gorrito en diciembre.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📋</div>
+      <h3>Cola editable</h3>
+      <p>add(), remove(), move(), clear(). Reordená arrastrando en el menú.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎛️</div>
+      <h3>Ecualizador 5 bandas</h3>
+      <p>60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz. Ganancias persistentes entre sesiones.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📡</div>
+      <h3>Bluetooth y mandos</h3>
+      <p>Web Bluetooth (BLE), puerto serie, gamepad y comandos de texto.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔗</div>
+      <h3>P2P entre dispositivos</h3>
+      <p>Compartí lo que reproducís con un enlace vía WebRTC. Sin servidores propios.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💾</div>
+      <h3>Memoria y reanudación</h3>
+      <p>persist:true guarda volumen, EQ, velocidad, salida y posición por fuente.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎬</div>
+      <h3>Calidad HLS/DASH</h3>
+      <p>getQualities(), setQuality(), audioOnly() para ahorrar datos.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <h3>Subtítulos multipista</h3>
+      <p>.srt y .vtt, locales o remotos, con selector en la UI.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⏱️</div>
+      <h3>Bucle A-B + Temporizador</h3>
+      <p>setABLoop(a, b) y setSleepTimer(min) con evento sleepend.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Visualizador</h3>
+      <p>Espectro con AnalyserNode sobre la cadena del ecualizador.</p>
+    </div>
+  </div>
+</section>
+
+<section class="worlds">
+  <h2 class="section-title">Dos universos, una librería</h2>
+  <p class="section-subtitle">QPlay sirve tanto para uso personal como profesional</p>
+  <div class="worlds-grid">
+    <div class="world-card">
+      <h3>🌍 Mundo libre</h3>
+      <p>Reproducí tus propios archivos sin anuncios, sin DRM, sin cuentas.</p>
+      <ul>
+        <li>Uso personal</li>
+        <li>Proyectos open source</li>
+        <li>Demos y educación</li>
+        <li>Sin costos ocultos</li>
+      </ul>
+    </div>
+    <div class="world-card">
+      <h3>💰 Mundo comercial</h3>
+      <p>Serví contenido con anuncios, DRM y monetización.</p>
+      <ul>
+        <li>Plataformas de video</li>
+        <li>Streaming</li>
+        <li>Podcasts con ads</li>
+        <li>Plugin VAST nativo</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="code-section" id="get-started">
+  <h2 class="section-title">Empezar en 30 segundos</h2>
+  <p class="section-subtitle">Un archivo, cero configuración</p>
+  <div class="code-block">
+    <code>
+<span class="code-comment">&lt;!-- 1. Cargar QPlay --&gt;</span>
+<span class="code-keyword">&lt;script</span> src=<span class="code-string">"https://cdn.jsdelivr.net/npm/qplayjs@9.0.2/qplay.mfull.js"</span><span class="code-keyword">&gt;&lt;/script&gt;</span>
+
+<span class="code-comment">&lt;!-- 2. Crear contenedor --&gt;</span>
+<span class="code-keyword">&lt;div</span> id=<span class="code-string">"player"</span> style=<span class="code-string">"width:640px;height:360px"</span><span class="code-keyword">&gt;&lt;/div&gt;</span>
+
+<span class="code-comment">&lt;!-- 3. Iniciar --&gt;</span>
+<span class="code-keyword">&lt;script&gt;</span>
+  <span class="code-keyword">const</span> player = <span class="code-keyword">new</span> <span class="code-function">QPlay</span>(<span class="code-string">'#player'</span>, { src: <span class="code-string">'musica.opus'</span> });
+<span class="code-keyword">&lt;/script&gt;</span>
+    </code>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stat">
+    <div class="stat-number">180</div>
+    <div class="stat-label">KB un archivo</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">0</div>
+    <div class="stat-label">Dependencias</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">30+</div>
+    <div class="stat-label">Comandos de voz</div>
+  </div>
+  <div class="stat">
+    <div class="stat-number">12</div>
+    <div class="stat-label">Features integradas</div>
+  </div>
+</section>
+
+<footer>
+  <p>QPlay.js 9.0.2 · © 2027 Quail Software · Licencia MIT</p>
+  <p style="margin-top: 12px;">
+    <a href="https://github.com/quailsoftware/qplayjs" target="_blank">GitHub</a>
+    <a href="https://www.npmjs.com/package/qplayjs" target="_blank">npm</a>
+    <a href="https://rmi-qplay.pages.dev" target="_blank">Demo</a>
+  </p>
+  <p style="margin-top: 16px; font-size: 13px;">🇵🇾 Hecho en Paraguay para todo el mundo</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qplayjs@9.0.2/qplay.mfull.js"></script>
+<script>
+  // Demo interactiva
+  const player = new QPlay('#player', {
+    src: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4',
+    ui: true,
+    controls: true,
+    autoplay: false,
+    persist: true,
+    resume: true,
+    watermark: true,
+    watermarkSize: 18
+  });
+</script>
+
+</body>
+</html>
